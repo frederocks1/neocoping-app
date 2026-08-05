@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NEOCOPING Trade-off Calculator</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; margin: 16px; }
+    #app { display: flex; gap: 20px; }
+    #controls { width: 320px; }
+    .control { margin-bottom: 12px; }
+    label { display:block; font-weight:600; margin-bottom:4px }
+    input[type=range] { width:100% }
+    #charts { flex:1 }
+    #summary { margin-top:12px; padding:8px; border:1px solid #ddd; background:#fafafa }
+  </style>
+</head>
+<body>
+  <h1>NEOCOPING Trade-off Calculator</h1>
+  <div id="app">
+    <div id="controls">
+      <div class="control">
+        <label for="age">Age</label>
+        <input id="age" type="number" min="18" max="85" value="52">
+      </div>
+
+      <div class="control">
+        <label for="surgery_type">Surgery type</label>
+        <select id="surgery_type">
+          <option value="mastectomy">mastectomy</option>
+          <option value="BCS" selected>BCS</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="chemo_regimen">Chemotherapy regimen</label>
+        <select id="chemo_regimen">
+          <option value="taxane">taxane</option>
+          <option value="anthracycline">anthracycline</option>
+          <option value="taxane+anthracycline" selected>taxane+anthracycline</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="tnm_stage">TNM stage</label>
+        <select id="tnm_stage">
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="axillary_dissection">Axillary dissection</label>
+        <select id="axillary_dissection">
+          <option value="sentinel" selected>sentinel</option>
+          <option value="full_dissection">full_dissection</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="perceived_recurrence_risk">Perceived recurrence risk</label>
+        <input id="perceived_recurrence_risk" type="range" min="0" max="100" value="45">
+        <div><span id="perceived_val">45</span>%</div>
+      </div>
+
+      <div class="control">
+        <label for="baseline_ghs">Baseline GHS</label>
+        <input id="baseline_ghs" type="range" min="0" max="100" value="65">
+        <div><span id="baseline_val">65</span></div>
+      </div>
+
+      <button id="calculate">Calculate trade-off</button>
+    </div>
+
+    <div id="charts">
+      <div id="qol_chart"></div>
+      <div id="mortality_chart" style="margin-top:18px"></div>
+      <div id="summary"></div>
+    </div>
+  </div>
+
+  <script src="calculator.js"></script>
+  <script src="tradeoff_chart.js"></script>
+</body>
+</html>

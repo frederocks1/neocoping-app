@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  api:
+    image: rstudio/plumber:latest
+    container_name: neocoping_api
+    volumes:
+      - ./:/srv
+    working_dir: /srv/api
+    ports:
+      - "8000:8000"
+    command: R -e "pr <- plumber::plumber('api.R'); pr$run(host='0.0.0.0', port=8000)"
+
+  frontend:
+    image: nginx:alpine
+    container_name: neocoping_frontend
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "3000:80"
+
+  python_api:
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    container_name: neocoping_python_api
+    volumes:
+      - ./:/app:ro
+    ports:
+      - "8001:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uvicorn api:app --host 0.0.0.0 --port 8000

@@ -1,0 +1,62 @@
+// frontend/calculator.js
+// Collect inputs, POST to API, and render charts via tradeoff_chart.js
+
+const API_URL = 'http://localhost:8000/predict';
+
+function el(id){ return document.getElementById(id) }
+
+// update range labels
+el('perceived_recurrence_risk').addEventListener('input', (e)=> el('perceived_val').innerText = e.target.value)
+el('baseline_ghs').addEventListener('input', (e)=> el('baseline_val').innerText = e.target.value)
+
+document.getElementById('calculate').addEventListener('click', async ()=>{
+	const payload = {
+		age: Number(el('age').value),
+		surgery_type: el('surgery_type').value,
+		chemo_regimen: el('chemo_regimen').value,
+		tnm_stage: Number(el('tnm_stage').value),
+		axillary_dissection: el('axillary_dissection').value,
+		perceived_recurrence_risk: Number(el('perceived_recurrence_risk').value),
+		baseline_ghs: Number(el('baseline_ghs').value)
+	};
+
+	try {
+		const resp = await fetch(API_URL, {
+			method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+		});
+		const data = await resp.json();
+		if (!data.ok) {
+			document.getElementById('summary').innerText = 'API error: ' + (data.message || JSON.stringify(data));
+			return;
+		}
+
+		const probs = Object.values(data.qol_distribution).map(Number);
+		const levels = data.levels;
+		// Draw QoL distribution
+		if (typeof drawQoLDistribution === 'function') drawQoLDistribution(levels, probs);
+
+		// Mortality reduction static lookup (example static values)
+		const mortality_lookup = {
+			'taxane': 2,
+			'anthracycline': 3,
+			'taxane+anthracycline': 6
+		};
+		const mort_reduction = mortality_lookup[payload.chemo_regimen] || 0;
+
+		// Update summary
+		const median = Number(data.median).toFixed(2);
+		const ci_lo = Number(data.credible_interval[0]).toFixed(2);
+		const ci_hi = Number(data.credible_interval[1]).toFixed(2);
+		const summaryText = `For your profile, ${payload.chemo_regimen} gives ${mort_reduction}% mortality reduction and a median QoL of ${median} (95% CI: ${ci_lo}–${ci_hi}).`;
+		document.getElementById('summary').innerText = summaryText;
+
+		// draw simple mortality display
+		if (typeof drawMortalityBar === 'function') drawMortalityBar(mort_reduction);
+
+	} catch (err) {
+		document.getElementById('summary').innerText = 'Request failed: ' + err;
+	}
+});
+
+// trigger initial calculation on load
+window.addEventListener('load', ()=> document.getElementById('calculate').click())

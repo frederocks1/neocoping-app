@@ -1,0 +1,9 @@
+cmdstanpy>=1.0.0
+numpy
+pandas
+scipy
+fastapi
+uvicorn[standard]
+pydantic
+scikit-learn
+jsonschema

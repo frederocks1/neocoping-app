@@ -1,0 +1,13 @@
+{
+  "beta_baseline": 0.0454604,
+  "beta_perceived": -0.0198899,
+  "beta_tnm": -0.390042,
+  "beta_chemo[1]": -0.352002,
+  "beta_chemo[2]": -0.57271,
+  "beta_chemo[3]": -1.16591,
+  "beta_axillary": -0.516673,
+  "beta_surgery_common": -0.369519,
+  "beta_age_common": 0.0264274,
+  "gamma_surgery_slope": -0.138339,
+  "gamma_age_slope": 0.00029722
+}
