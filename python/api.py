@@ -8,11 +8,14 @@ import os
 import json
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import numpy as np
 
 app = FastAPI(title='NEOCOPING Python API')
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
+app.add_middleware(CORSMiddleware,
+    allow_origins=['https://getpalapp.com', 'https://www.getpalapp.com'],
+    allow_methods=['*'], allow_headers=['*'])
 
 POSTERIOR_PATH = os.path.join('python', 'output')
 posterior_index = {}
@@ -149,3 +152,7 @@ def predict(p: Patient):
 @app.get('/health')
 def health():
     return {'ok': True, 'backend': 'python', 'has_lookup': bool(posterior_index)}
+
+# must be last — catches all paths not matched by a route
+if os.path.isdir('frontend'):
+    app.mount('/', StaticFiles(directory='frontend', html=True), name='frontend')

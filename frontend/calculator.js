@@ -1,7 +1,7 @@
 // frontend/calculator.js
 // Collect inputs, POST to API, and render charts via tradeoff_chart.js
 
-const API_URL = 'http://localhost:8000/predict';
+const API_URL = '/predict';
 
 function el(id){ return document.getElementById(id) }
 

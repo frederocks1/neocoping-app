@@ -1,0 +1,19 @@
+# R artifacts
+*.rds
+model/fit.rds
+
+# Python
+__pycache__/
+*.pyc
+.env
+
+# Stan compiled model (rebuilt on fit)
+models/*.exe
+models/*.hpp
+
+# Chain CSVs are large and regenerable; keep the lookup JSON
+python/output/
+
+# Local OS
+.DS_Store
+Thumbs.db
