@@ -66,7 +66,7 @@ async function runCalculation(){
 	} catch (err) {
 		document.getElementById('summary').innerText = 'Request failed: ' + err;
 	}
-});
+}
 
 // trigger initial calculation on load
 window.addEventListener('load', runCalculation)
