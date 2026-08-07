@@ -45,13 +45,13 @@ async function runCalculation(){
 		// Draw QoL distribution
 		if (typeof drawQoLDistribution === 'function') drawQoLDistribution(levels, probs);
 
-		// Mortality reduction static lookup (example static values)
+		// 10-yr absolute survival benefit: EBCTCG 2012/2019 Lancet, scaled by baseline stage risk
 		const mortality_lookup = {
-			'taxane': 2,
-			'anthracycline': 3,
-			'taxane+anthracycline': 6
+			'taxane':               {1:1, 2:3, 3:6,  4:6},
+			'anthracycline':        {1:2, 2:4, 3:7,  4:7},
+			'taxane+anthracycline': {1:3, 2:6, 3:11, 4:11}
 		};
-		const mort_reduction = mortality_lookup[payload.chemo_regimen] || 0;
+		const mort_reduction = (mortality_lookup[payload.chemo_regimen] || {})[payload.tnm_stage] || 0;
 
 		// Update summary
 		const median = Number(data.median).toFixed(1);
