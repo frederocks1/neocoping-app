@@ -9,7 +9,17 @@ function el(id){ return document.getElementById(id) }
 el('perceived_recurrence_risk').addEventListener('input', (e)=> el('perceived_val').innerText = e.target.value)
 el('baseline_ghs').addEventListener('input', (e)=> el('baseline_val').innerText = e.target.value)
 
-document.getElementById('calculate').addEventListener('click', async ()=>{
+let _debounceTimer;
+function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = setTimeout(runCalculation, 300); }
+
+// fire on any control change; button still works as an explicit trigger
+['age','surgery_type','chemo_regimen','tnm_stage','axillary_dissection',
+ 'perceived_recurrence_risk','baseline_ghs'].forEach(id => el(id).addEventListener('input', scheduleCalculation));
+['surgery_type','chemo_regimen','tnm_stage','axillary_dissection'].forEach(id => el(id).addEventListener('change', scheduleCalculation));
+
+document.getElementById('calculate').addEventListener('click', runCalculation);
+
+async function runCalculation(){
 	const payload = {
 		age: Number(el('age').value),
 		surgery_type: el('surgery_type').value,
@@ -59,4 +69,4 @@ document.getElementById('calculate').addEventListener('click', async ()=>{
 });
 
 // trigger initial calculation on load
-window.addEventListener('load', ()=> document.getElementById('calculate').click())
+window.addEventListener('load', runCalculation)
