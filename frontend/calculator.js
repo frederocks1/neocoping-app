@@ -46,12 +46,17 @@ async function runCalculation(){
 		if (typeof drawQoLDistribution === 'function') drawQoLDistribution(levels, probs);
 
 		// 10-yr absolute survival benefit: EBCTCG 2012/2019 Lancet, scaled by baseline stage risk
+		// Stage IV values are mathematical extrapolations only — outside training data scope
 		const mortality_lookup = {
-			'taxane':               {1:1, 2:3, 3:6,  4:6},
-			'anthracycline':        {1:2, 2:4, 3:7,  4:7},
-			'taxane+anthracycline': {1:3, 2:6, 3:11, 4:11}
+			'taxane':               {1:1, 2:3, 3:6,  4:10},
+			'anthracycline':        {1:2, 2:4, 3:7,  4:11},
+			'taxane+anthracycline': {1:3, 2:6, 3:11, 4:17}
 		};
 		const mort_reduction = (mortality_lookup[payload.chemo_regimen] || {})[payload.tnm_stage] || 0;
+
+		const isStageIV = payload.tnm_stage === 4;
+		const warning = document.getElementById('stage4-warning');
+		if (warning) warning.style.display = isStageIV ? 'block' : 'none';
 
 		// Update summary
 		const median = Number(data.median).toFixed(1);
