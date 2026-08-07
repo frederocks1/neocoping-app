@@ -44,10 +44,10 @@ document.getElementById('calculate').addEventListener('click', async ()=>{
 		const mort_reduction = mortality_lookup[payload.chemo_regimen] || 0;
 
 		// Update summary
-		const median = Number(data.median).toFixed(2);
-		const ci_lo = Number(data.credible_interval[0]).toFixed(2);
-		const ci_hi = Number(data.credible_interval[1]).toFixed(2);
-		const summaryText = `For your profile, ${payload.chemo_regimen} gives ${mort_reduction}% mortality reduction and a median QoL of ${median} (95% CI: ${ci_lo}–${ci_hi}).`;
+		const median = Number(data.median).toFixed(1);
+		const ci_lo = Number(data.credible_interval[0]).toFixed(1);
+		const ci_hi = Number(data.credible_interval[1]).toFixed(1);
+		const summaryText = `Predicted global health status at end of adjuvant chemotherapy: ${median}/100 (95% CI ${ci_lo}\u2013${ci_hi}). ${payload.chemo_regimen} is associated with approximately ${mort_reduction}% absolute mortality reduction.`;
 		document.getElementById('summary').innerText = summaryText;
 
 		// draw simple mortality display

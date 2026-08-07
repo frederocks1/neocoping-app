@@ -8,11 +8,13 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 16px; }
-    h1 { font-size: 1.3rem; margin: 0 0 16px; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .subtitle { font-size: 0.85rem; color: #555; margin: 0 0 16px; }
     #app { display: flex; flex-direction: column; gap: 20px; }
     #controls { width: 100%; }
     .control { margin-bottom: 14px; }
-    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    label { display: block; font-weight: 600; margin-bottom: 2px; }
+    .hint { display: block; font-size: 0.78rem; color: #666; margin-bottom: 5px; line-height: 1.35; }
     input[type=range] { width: 100%; }
     select, input[type=number] { width: 100%; padding: 8px; font-size: 1rem; border: 1px solid #ccc; border-radius: 4px; }
     #calculate { width: 100%; padding: 12px; font-size: 1rem; font-weight: 600;
@@ -20,6 +22,10 @@
     #calculate:hover { background: #1a8fc6; }
     #charts { min-width: 0; }
     #summary { margin-top: 12px; padding: 10px; border: 1px solid #ddd; background: #fafafa; line-height: 1.5; }
+    #results-guide { margin-top: 18px; padding: 10px 12px; background: #f4f8fb; border-left: 3px solid #2a9fd6; font-size: 0.85rem; line-height: 1.55; }
+    #results-guide h3 { margin: 0 0 8px; font-size: 0.95rem; }
+    #results-guide p { margin: 0 0 6px; }
+    .source { color: #888; font-size: 0.78rem; margin-top: 8px !important; }
     /* side-by-side on screens wider than 680px */
     @media (min-width: 680px) {
       h1 { font-size: 1.7rem; }
@@ -30,58 +36,66 @@
 </head>
 <body>
   <h1>NEOCOPING Trade-off Calculator</h1>
+  <p class="subtitle">Predicts global health status upon completion of adjuvant chemotherapy in early breast cancer.</p>
   <div id="app">
     <div id="controls">
       <div class="control">
         <label for="age">Age</label>
+        <small class="hint">Effect on QoL is nonlinear &mdash; both younger (&lt;40) and older (&gt;70) patients tend to experience greater decline, especially with mastectomy.</small>
         <input id="age" type="number" min="18" max="85" value="52">
       </div>
 
       <div class="control">
         <label for="surgery_type">Surgery type</label>
+        <small class="hint">Mastectomy is associated with significantly lower post-treatment QoL across all score thresholds vs breast-conserving surgery (BCS). Effect is largest at age extremes.</small>
         <select id="surgery_type">
           <option value="mastectomy">mastectomy</option>
-          <option value="BCS" selected>BCS</option>
+          <option value="BCS" selected>BCS (breast-conserving)</option>
         </select>
       </div>
 
       <div class="control">
         <label for="chemo_regimen">Chemotherapy regimen</label>
+        <small class="hint">Planned adjuvant regimen. In the source study, regimen type had a modest effect on global health status compared to surgery and perceived recurrence risk.</small>
         <select id="chemo_regimen">
-          <option value="taxane">taxane</option>
-          <option value="anthracycline">anthracycline</option>
-          <option value="taxane+anthracycline" selected>taxane+anthracycline</option>
+          <option value="taxane">taxane-based</option>
+          <option value="anthracycline">anthracycline-based</option>
+          <option value="taxane+anthracycline" selected>taxane + anthracycline</option>
         </select>
       </div>
 
       <div class="control">
         <label for="tnm_stage">TNM stage</label>
+        <small class="hint">Pathological stage at surgery. Stage III shows ~81% posterior probability of additional QoL harm vs Stage II, though effect size is small.</small>
         <select id="tnm_stage">
-          <option value="1">1</option>
-          <option value="2" selected>2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
+          <option value="1">I</option>
+          <option value="2" selected>II</option>
+          <option value="3">III</option>
+          <option value="4">IV</option>
         </select>
       </div>
 
       <div class="control">
         <label for="axillary_dissection">Axillary dissection</label>
+        <small class="hint">Full axillary lymph node dissection (ALND) vs sentinel node biopsy. ALND carries ~79% posterior probability of harm on QoL.</small>
         <select id="axillary_dissection">
-          <option value="sentinel" selected>sentinel</option>
-          <option value="full_dissection">full_dissection</option>
+          <option value="sentinel" selected>sentinel node biopsy</option>
+          <option value="full_dissection">full axillary dissection</option>
         </select>
       </div>
 
       <div class="control">
         <label for="perceived_recurrence_risk">Perceived recurrence risk</label>
+        <small class="hint">The patient&rsquo;s subjective sense of their recurrence risk after meeting the oncologist. The strongest psychological predictor of post-treatment QoL &mdash; often rated &ldquo;high&rdquo; even at Stage I.</small>
         <input id="perceived_recurrence_risk" type="range" min="0" max="100" value="45">
         <div><span id="perceived_val">45</span>%</div>
       </div>
 
       <div class="control">
-        <label for="baseline_ghs">Baseline GHS</label>
+        <label for="baseline_ghs">Baseline global health status</label>
+        <small class="hint">EORTC QLQ-C30 items 29&ndash;30: &ldquo;Overall health&rdquo; and &ldquo;Overall quality of life&rdquo; in the past week, each scored 1&ndash;7 then mapped to 0&ndash;100. The most predictive single variable.</small>
         <input id="baseline_ghs" type="range" min="0" max="100" value="65">
-        <div><span id="baseline_val">65</span></div>
+        <div><span id="baseline_val">65</span> / 100</div>
       </div>
 
       <button id="calculate">Calculate trade-off</button>
@@ -91,6 +105,13 @@
       <div id="qol_chart"></div>
       <div id="mortality_chart" style="margin-top:18px"></div>
       <div id="summary"></div>
+      <div id="results-guide">
+        <h3>Reading the results</h3>
+        <p><strong>QoL distribution:</strong> Predicted probability across 13 levels of the EORTC QLQ-C30 Global Health Status scale at ~6 months (end of adjuvant chemotherapy). Higher scores are better. The bars show where on the 0&ndash;100 scale this patient profile is most likely to land.</p>
+        <p><strong>Median &amp; credible interval:</strong> The median is the central prediction; the 95% CI reflects model uncertainty from the Bayesian posterior. This is not a guarantee &mdash; individual outcomes vary.</p>
+        <p><strong>Mortality bar:</strong> Approximate absolute mortality reduction associated with the regimen based on population-level estimates. Individual benefit depends on tumour biology (ER/PR/HER2 status, Ki-67, etc.).</p>
+        <p class="source">Model: Carmona-Bayonas A et al. <em>npj Breast Cancer</em> 2021;7:92. <a href="https://doi.org/10.1038/s41523-021-00296-8" target="_blank" rel="noopener">doi:10.1038/s41523-021-00296-8</a> &nbsp;&bull;&nbsp; Study population: early breast cancer, stages I&ndash;III, n=219, adjuvant chemotherapy only.</p>
+      </div>
     </div>
   </div>
 
