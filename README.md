@@ -95,3 +95,41 @@ Serving without R at runtime
   - Serve the JSON statically from your web host and update `frontend/calculator.js` to read it, or
   - Use the Python `python/api.py` to serve nearest-match responses on `/predict` and host that on your server.
 
+## Verifiable QoL formula
+
+The prediction is an ordinal distribution, not a single regression coefficient. For each posterior draw, define the common patient score
+
+$$
+\eta = \beta_B B + \beta_R R + \beta_T T
+  + \sum_{k=1}^{3}\beta_{C_k}I(C=k)
+  + \beta_X X + \beta_M M + \beta_A A,
+$$
+
+where $B$ is baseline global health status, $R$ is perceived recurrence risk, $T$ is TNM stage, $C$ is chemotherapy regimen, $X$ is full axillary dissection (0/1), $M$ is mastectomy (0/1), and $A$ is age. Chemotherapy uses exactly one of its three fitted category coefficients.
+
+Age and surgery have threshold-varying effects, so the complete QoL score is a vector across the 12 ordinal cutpoints:
+
+$$
+	heta_j = \eta + (j - 6.5)(M\gamma_M + A\gamma_A), \qquad j=1,\ldots,12.
+$$
+
+With fitted cutpoint $c_j$ and logistic function $\sigma(z)=1/(1+e^{-z})$:
+
+$$
+F_j = P(Y \leq j) = \sigma(c_j-\theta_j).
+$$
+
+The 13 category probabilities are $p_1=F_1$, $p_k=F_k-F_{k-1}$ for $k=2,\ldots,12$, and $p_{13}=1-F_{12}$. For QoL levels $L=(0,8.33,\ldots,100)$, the scalar expected QoL for a posterior draw is
+
+$$
+Q = \sum_{k=1}^{13} L_k p_k.
+$$
+
+The application reports the median of $Q$ across posterior draws and its 2.5% to 97.5% credible interval. It averages $p_k$ across draws for the displayed distribution. This preserves parameter uncertainty instead of substituting posterior-mean coefficients into the nonlinear link.
+
+The executable implementation is in `python/qol_model.py`. Verify that it matches the lookup exporter and that every input affects the score with:
+
+```bash
+python -m unittest tests.test_qol_model -v
+```
+

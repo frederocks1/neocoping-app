@@ -11,11 +11,10 @@ import glob
 import json
 import numpy as np
 from cmdstanpy import from_csv
+from python.qol_model import DEFAULT_LEVELS, predict_qol
 
 OUT_JSON = os.path.join('data', 'posterior_lookup.json')
 CHAIN_CSV_GLOB = os.path.join('python', 'output', '*.csv')
-
-LEVELS = [0.00,8.33,16.67,25.0,33.33,41.67,50.0,58.33,66.67,75.0,83.33,91.67,100.0]
 
 
 def load_mcmc_from_csvs():
@@ -45,34 +44,22 @@ def extract_draws(mcmc):
 
 
 def compute_probs_for_point(draws, age, baseline, perceived, chemo_idx, surgery_mast, tnm, axillary_full):
-    c = draws['c']  # (S, J)
-    S, J = c.shape
-    jj = draws['jj_centered']
-    lp_common = (draws['beta_baseline'] * baseline + draws['beta_perceived'] * perceived
-                 + draws['beta_tnm'] * float(tnm) + draws['beta_chemo'][:, chemo_idx - 1]
-                 + draws['beta_axillary'] * float(axillary_full)
-                 + draws['beta_surgery_common'] * float(surgery_mast)
-                 + draws['beta_age_common'] * float(age))
-    slope = float(surgery_mast) * draws['gamma_surgery_slope'] + float(age) * draws['gamma_age_slope']
-    theta = lp_common[:, None] + slope[:, None] * jj[None, :]
-    # P(y<=j) = inv_logit(c_j - theta), matching the Stan model
-    cum = 1.0 / (1.0 + np.exp(np.clip(theta - c, -700, 700)))
-    p = np.empty((S, J + 1))
-    p[:, 0] = cum[:, 0]
-    p[:, 1:J] = np.diff(cum, axis=1)
-    p[:, J] = 1.0 - cum[:, -1]
-    # guard tiny negatives from threshold-varying effects
-    p = np.clip(p, 0.0, 1.0)
-    p /= p.sum(axis=1, keepdims=True)
-    probs = p.mean(axis=0)
-    expected_vals = p @ np.array(LEVELS)
-    median = float(np.median(expected_vals))
-    ci_lo, ci_hi = np.quantile(expected_vals, [0.025, 0.975]).tolist()
+    prediction = predict_qol(
+        draws,
+        age=age,
+        baseline_ghs=baseline,
+        perceived_recurrence_risk=perceived,
+        chemo_idx=chemo_idx,
+        surgery_mast=surgery_mast,
+        tnm_stage=tnm,
+        axillary_full=axillary_full,
+    )
+    ci_lo, ci_hi = prediction['credible_interval']
     # field names match python/api.py and the frontend contract
-    return {'levels': LEVELS,
-            'qol_distribution': [round(float(x), 5) for x in probs],
-            'median': round(median, 2),
-            'credible_interval': [round(ci_lo, 2), round(ci_hi, 2)]}
+    return {'levels': DEFAULT_LEVELS.tolist(),
+            'qol_distribution': [round(float(x), 5) for x in prediction['qol_distribution']],
+            'median': round(prediction['median'], 2),
+            'credible_interval': [round(float(ci_lo), 2), round(float(ci_hi), 2)]}
 
 
 def main():

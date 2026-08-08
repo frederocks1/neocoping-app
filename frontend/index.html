@@ -21,6 +21,12 @@
       background: #2a9fd6; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-top: 4px; }
     #calculate:hover { background: #1a8fc6; }
     #charts { min-width: 0; }
+    #qol_indicator_chart { margin-top: 18px; }
+    #qol_indicator_details { padding: 8px 10px; background: #f4f8fb; border-left: 3px solid #2a9fd6; font-size: 0.8rem; line-height: 1.45; }
+    #qol_indicator_details p { margin: 0 0 4px; }
+    #qol_indicator_details p:last-child { margin-bottom: 0; }
+    .check-pass { color: #28653a; }
+    .check-warning { color: #8a4b08; font-weight: 600; }
     #summary { margin-top: 12px; padding: 10px; border: 1px solid #ddd; background: #fafafa; line-height: 1.5; }
     #results-guide { margin-top: 18px; padding: 10px 12px; background: #f4f8fb; border-left: 3px solid #2a9fd6; font-size: 0.85rem; line-height: 1.55; }
     #results-guide h3 { margin: 0 0 8px; font-size: 0.95rem; }
@@ -104,6 +110,8 @@
 
     <div id="charts">
       <div id="qol_chart"></div>
+      <div id="qol_indicator_chart"></div>
+      <div id="qol_indicator_details" aria-live="polite"></div>
       <div id="mortality_chart" style="margin-top:18px"></div>
       <div id="stage4-warning">⚠️ <strong>Stage IV is outside this model's scope.</strong> The source study enrolled stages I–III (resected, non-metastatic) only. QoL predictions and mortality figures shown for Stage IV are extrapolations and should not be used clinically.</div>
       <div id="summary"></div>
@@ -117,7 +125,8 @@
     </div>
   </div>
 
-  <script src="calculator.js"></script>
+  <script src="result_metrics.js"></script>
   <script src="tradeoff_chart.js"></script>
+  <script src="calculator.js"></script>
 </body>
 </html>

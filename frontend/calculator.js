@@ -44,6 +44,23 @@ async function runCalculation(){
 		const levels = data.levels;
 		// Draw QoL distribution
 		if (typeof drawQoLDistribution === 'function') drawQoLDistribution(levels, probs);
+		const resultMetrics = QolResultMetrics.analyzePrediction(data.median, data.credible_interval, levels, probs);
+		const cornerWarnings = resultMetrics.warnings.concat(QolResultMetrics.getInputWarnings(payload));
+		if (typeof drawQoLIndicator === 'function') drawQoLIndicator(resultMetrics.displayMedian, data.credible_interval);
+
+		const quartile = resultMetrics.quartile;
+		const details = el('qol_indicator_details');
+		const quartileText = document.createElement('p');
+		quartileText.innerHTML = `<strong>Scale quartile ${quartile.number}:</strong> ${quartile.label} (${quartile.range}). This divides the 0-100 QoL scale into four equal bands; it is not a population ranking.`;
+		const sumText = document.createElement('p');
+		sumText.className = resultMetrics.sumValid ? 'check-pass' : 'check-warning';
+		sumText.textContent = `Distribution check: ${(resultMetrics.probabilitySum * 100).toFixed(1)}% across ${probs.length} outcome categories${resultMetrics.sumValid ? ' (passes)' : ' (review required)'}.`;
+		const cornerText = document.createElement('p');
+		cornerText.className = cornerWarnings.length ? 'check-warning' : 'check-pass';
+		cornerText.textContent = cornerWarnings.length
+			? `Corner-case checks: ${cornerWarnings.join(' ')}`
+			: 'Corner-case checks: no scale-boundary, malformed-distribution, or broad-uncertainty condition detected.';
+		details.replaceChildren(quartileText, sumText, cornerText);
 
 		// 10-yr absolute survival benefit: EBCTCG 2012/2019 Lancet, scaled by baseline stage risk
 		// Stage IV values are mathematical extrapolations only — outside training data scope
