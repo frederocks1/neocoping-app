@@ -95,6 +95,67 @@ Serving without R at runtime
   - Serve the JSON statically from your web host and update `frontend/calculator.js` to read it, or
   - Use the Python `python/api.py` to serve nearest-match responses on `/predict` and host that on your server.
 
+## MVP v2 (Option 2 + UI Option C)
+
+This repository now includes an MVP path for a patient-first, explainable hybrid workflow:
+
+- Dual interface modes in the frontend:
+  - Patient view: simplified result language.
+  - Clinician view: technical explainability details.
+- Optional symptom check-in inspired by QLQ-C30 domains:
+  - fatigue burden
+  - pain burden
+  - emotional distress
+- Explainability payload returned from `/predict`:
+  - `prediction_id`
+  - `model_version`
+  - `base_prediction`
+  - per-feature adjustment effects
+  - `adjusted_prediction`
+- De-identified feedback collection endpoint:
+  - `POST /feedback` writes JSON Lines to `data/feedback_events.jsonl`
+  - no patient identifiers are required
+- Calibration monitoring endpoint:
+  - `GET /calibration/summary` returns event count, MAE, bias, and a monthly recalibration recommendation.
+  - `GET /calibration/state` returns the currently active calibration model metadata.
+  - `POST /calibration/run-manual` fits and activates a new calibration model from feedback events.
+
+### Feedback loop cadence (scheduled)
+
+- Collect follow-up outcomes in browser-only mode using the feedback form.
+- Run a monthly calibration review from `GET /calibration/summary`.
+- Trigger retraining/recalibration once enough events are collected (MVP default threshold: 100 events).
+
+### Manual update option in UI
+
+- In Clinician view, the feedback card includes `Run manual model update now`.
+- This calls `POST /calibration/run-manual` with `min_events=30`.
+- If successful, the new calibration state is saved to `data/calibration_state.json` and used immediately for new predictions.
+
+### Scheduled update script
+
+Run the calibration update as a scheduled task:
+
+```bash
+python scripts/recalibrate_model.py --min-events 30
+```
+
+Optional arguments:
+
+- `--feedback data/feedback_events.jsonl`
+- `--state data/calibration_state.json`
+
+### Local MVP run path
+
+- Start `python_api` (Docker Compose service or `uvicorn python/api:app --reload --port 8000`).
+- Open the app from the Python service host so frontend and API share origin:
+  - Docker Compose default: `http://localhost:8001`
+  - Direct uvicorn default: `http://localhost:8000`
+
+### Important questionnaire note
+
+- Full EORTC QLQ-C30 item wording is licensed. This MVP uses domain-inspired burden sliders and does not embed the copyrighted full questionnaire text.
+
 ## Verifiable QoL formula
 
 The prediction is an ordinal distribution, not a single regression coefficient. For each posterior draw, define the common patient score

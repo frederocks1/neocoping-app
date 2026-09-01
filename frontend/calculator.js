@@ -2,33 +2,159 @@
 // Collect inputs, POST to API, and render charts via tradeoff_chart.js
 
 const API_URL = '/predict';
+const FEEDBACK_URL = '/feedback';
+const CALIBRATION_STATE_URL = '/calibration/state';
+const CALIBRATION_MANUAL_URL = '/calibration/run-manual';
 
 function el(id){ return document.getElementById(id) }
+
+let interfaceMode = 'patient';
+let latestPrediction = null;
+let latestCalibrationState = null;
 
 // update range labels
 el('perceived_recurrence_risk').addEventListener('input', (e)=> el('perceived_val').innerText = e.target.value)
 el('baseline_ghs').addEventListener('input', (e)=> el('baseline_val').innerText = e.target.value)
+el('fatigue_impact').addEventListener('input', (e)=> el('fatigue_val').innerText = e.target.value)
+el('pain_impact').addEventListener('input', (e)=> el('pain_val').innerText = e.target.value)
+el('emotional_distress').addEventListener('input', (e)=> el('emotion_val').innerText = e.target.value)
+
+function setMode(mode){
+	interfaceMode = mode;
+	el('mode_patient').classList.toggle('active', mode === 'patient');
+	el('mode_clinician').classList.toggle('active', mode === 'clinician');
+	el('mode_copy').innerText = mode === 'patient'
+		? 'Patient view is active: simplified language and practical takeaways.'
+		: 'Clinician view is active: technical details and adjustment transparency.';
+	el('manual_update_row').style.display = mode === 'clinician' ? 'block' : 'none';
+	renderExplainability();
+}
+
+el('mode_patient').addEventListener('click', () => setMode('patient'));
+el('mode_clinician').addEventListener('click', () => setMode('clinician'));
 
 let _debounceTimer;
 function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = setTimeout(runCalculation, 300); }
 
 // fire on any control change; button still works as an explicit trigger
 ['age','surgery_type','chemo_regimen','tnm_stage','axillary_dissection',
- 'perceived_recurrence_risk','baseline_ghs'].forEach(id => el(id).addEventListener('input', scheduleCalculation));
+ 'perceived_recurrence_risk','baseline_ghs','fatigue_impact','pain_impact','emotional_distress'].forEach(id => el(id).addEventListener('input', scheduleCalculation));
 ['surgery_type','chemo_regimen','tnm_stage','axillary_dissection'].forEach(id => el(id).addEventListener('change', scheduleCalculation));
 
 document.getElementById('calculate').addEventListener('click', runCalculation);
+el('submit_feedback').addEventListener('click', submitFeedback);
+el('run_manual_update').addEventListener('click', runManualUpdate);
 
-async function runCalculation(){
-	const payload = {
+function formatCalibrationState(state){
+	if (!state || !state.enabled) return 'No active calibration update has been applied yet.';
+	const metrics = state.metrics || {};
+	return `Last update used ${state.n_events} events. MAE ${Number(metrics.pre_mae).toFixed(2)} -> ${Number(metrics.post_mae).toFixed(2)}.`;
+}
+
+async function refreshCalibrationState(){
+	try {
+		const resp = await fetch(CALIBRATION_STATE_URL);
+		const data = await resp.json();
+		if (resp.ok && data.ok) {
+			latestCalibrationState = data.state;
+			el('manual_update_status').innerText = formatCalibrationState(latestCalibrationState);
+		}
+	} catch (_err) {
+		el('manual_update_status').innerText = 'Calibration status is unavailable.';
+	}
+}
+
+async function runManualUpdate(){
+	el('manual_update_status').innerText = 'Running manual update...';
+	try {
+		const resp = await fetch(CALIBRATION_MANUAL_URL, {
+			method: 'POST',
+			headers: {'Content-Type':'application/json'},
+			body: JSON.stringify({ min_events: 30 })
+		});
+		const data = await resp.json();
+		if (!resp.ok || !data.ok) {
+			el('manual_update_status').innerText = data.message || 'Manual update could not be completed.';
+			return;
+		}
+		latestCalibrationState = data.state;
+		el('manual_update_status').innerText = `Manual update completed. ${formatCalibrationState(latestCalibrationState)}`;
+		await runCalculation();
+	} catch (err) {
+		el('manual_update_status').innerText = 'Manual update request failed: ' + err;
+	}
+}
+
+function getPayload(){
+	return {
 		age: Number(el('age').value),
 		surgery_type: el('surgery_type').value,
 		chemo_regimen: el('chemo_regimen').value,
 		tnm_stage: Number(el('tnm_stage').value),
 		axillary_dissection: el('axillary_dissection').value,
 		perceived_recurrence_risk: Number(el('perceived_recurrence_risk').value),
-		baseline_ghs: Number(el('baseline_ghs').value)
+		baseline_ghs: Number(el('baseline_ghs').value),
+		fatigue_impact: Number(el('fatigue_impact').value),
+		pain_impact: Number(el('pain_impact').value),
+		emotional_distress: Number(el('emotional_distress').value)
 	};
+}
+
+function renderExplainability(){
+	const explain = el('explainability');
+	if (!latestPrediction || !latestPrediction.explainability){
+		explain.innerText = 'Explainability details will appear after a calculation.';
+		return;
+	}
+	const meta = latestPrediction.explainability;
+	const adjusted = meta.adjusted_prediction;
+	const base = meta.base_prediction;
+	if (interfaceMode === 'patient'){
+		const trend = meta.total_adjustment_points < 0 ? 'lowered' : (meta.total_adjustment_points > 0 ? 'increased' : 'did not change');
+		explain.innerHTML = `<strong>How to read this:</strong> Your optional symptom check-in ${trend} the estimate by ${Math.abs(meta.total_adjustment_points).toFixed(1)} points. This helps personalize the estimate while the core model remains based on treatment and baseline health.`;
+		return;
+	}
+	const effects = (meta.adjustments || []).map(item => `<li>${item.label}: value ${item.value}, weight ${item.weight_per_point}, effect ${item.effect_points}</li>`).join('');
+	const calibrationLayer = meta.calibration_layer || { applied: false, delta_points: 0 };
+	const calibrationLine = calibrationLayer.applied
+		? `Calibration layer applied: yes (${Number(calibrationLayer.delta_points).toFixed(1)} points).`
+		: 'Calibration layer applied: no (base+symptom prediction only).';
+	explain.innerHTML = `<strong>Model version:</strong> ${meta.model_version}<br><strong>Prediction ID:</strong> ${meta.prediction_id}<br><strong>Base median:</strong> ${base.median.toFixed(1)} (95% CI ${base.credible_interval[0].toFixed(1)}-${base.credible_interval[1].toFixed(1)})<br><strong>Adjustment total:</strong> ${meta.total_adjustment_points.toFixed(1)}<br><strong>Adjusted median:</strong> ${adjusted.median.toFixed(1)} (95% CI ${adjusted.credible_interval[0].toFixed(1)}-${adjusted.credible_interval[1].toFixed(1)})<br><strong>${calibrationLine}</strong><ul>${effects || '<li>No optional symptom adjustments applied.</li>'}</ul>`;
+}
+
+async function submitFeedback(){
+	if (!latestPrediction || !latestPrediction.explainability){
+		el('feedback_status').innerText = 'Run a calculation first to create a prediction ID.';
+		return;
+	}
+	const body = {
+		prediction_id: latestPrediction.explainability.prediction_id,
+		interface_mode: interfaceMode,
+		observed_qol: Number(el('observed_qol').value),
+		follow_up_months: Number(el('follow_up_months').value),
+		fatigue_impact: Number(el('fatigue_impact').value),
+		pain_impact: Number(el('pain_impact').value),
+		emotional_distress: Number(el('emotional_distress').value),
+		predicted_median: Number(latestPrediction.median),
+		model_version: latestPrediction.explainability.model_version
+	};
+	try {
+		const resp = await fetch(FEEDBACK_URL, {
+			method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+		});
+		const data = await resp.json();
+		if (!resp.ok || !data.ok) {
+			el('feedback_status').innerText = 'Feedback could not be submitted.';
+			return;
+		}
+		el('feedback_status').innerText = 'Feedback recorded. Thank you.';
+	} catch (err) {
+		el('feedback_status').innerText = 'Feedback request failed: ' + err;
+	}
+}
+
+async function runCalculation(){
+	const payload = getPayload();
 
 	try {
 		const resp = await fetch(API_URL, {
@@ -39,6 +165,7 @@ async function runCalculation(){
 			document.getElementById('summary').innerText = 'API error: ' + (data.message || JSON.stringify(data));
 			return;
 		}
+		latestPrediction = data;
 
 		const probs = Object.values(data.qol_distribution).map(Number);
 		const levels = data.levels;
@@ -79,8 +206,11 @@ async function runCalculation(){
 		const median = Number(data.median).toFixed(1);
 		const ci_lo = Number(data.credible_interval[0]).toFixed(1);
 		const ci_hi = Number(data.credible_interval[1]).toFixed(1);
-		const summaryText = `Predicted global health status at end of adjuvant chemotherapy: ${median}/100 (95% CI ${ci_lo}\u2013${ci_hi}). ${payload.chemo_regimen} is associated with approximately ${mort_reduction}% absolute mortality reduction.`;
+		const summaryText = interfaceMode === 'patient'
+			? `Estimated quality-of-life score after treatment: ${median}/100 (likely range ${ci_lo}\u2013${ci_hi}). For your selected treatment profile, the expected absolute mortality reduction is about ${mort_reduction}%.`
+			: `Predicted global health status at end of adjuvant chemotherapy: ${median}/100 (95% CI ${ci_lo}\u2013${ci_hi}). ${payload.chemo_regimen} is associated with approximately ${mort_reduction}% absolute mortality reduction.`;
 		document.getElementById('summary').innerText = summaryText;
+		renderExplainability();
 
 		// draw simple mortality display
 		if (typeof drawMortalityBar === 'function') drawMortalityBar(mort_reduction);
@@ -91,4 +221,8 @@ async function runCalculation(){
 }
 
 // trigger initial calculation on load
-window.addEventListener('load', runCalculation)
+window.addEventListener('load', () => {
+	setMode('patient');
+	refreshCalibrationState();
+	runCalculation();
+})

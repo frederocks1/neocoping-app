@@ -7,7 +7,7 @@
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 16px; }
+    body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 16px; background: linear-gradient(135deg, #f5fafc 0%, #eef4f7 50%, #f8f4ec 100%); }
     h1 { font-size: 1.3rem; margin: 0 0 4px; }
     .subtitle { font-size: 0.85rem; color: #555; margin: 0 0 16px; }
     #app { display: flex; flex-direction: column; gap: 20px; }
@@ -20,6 +20,12 @@
     #calculate { width: 100%; padding: 12px; font-size: 1rem; font-weight: 600;
       background: #2a9fd6; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-top: 4px; }
     #calculate:hover { background: #1a8fc6; }
+    .card { border: 1px solid #d7e2e8; border-radius: 8px; background: #fff; padding: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04); }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .toggle-row { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .mode-btn { flex: 1; border: 1px solid #96b3c3; background: #f5fbff; padding: 8px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .mode-btn.active { background: #2a9fd6; color: #fff; border-color: #2a9fd6; }
+    .small-copy { font-size: 0.8rem; color: #5b6871; }
     #charts { min-width: 0; }
     #qol_indicator_chart { margin-top: 18px; }
     #qol_indicator_details { padding: 8px 10px; background: #f4f8fb; border-left: 3px solid #2a9fd6; font-size: 0.8rem; line-height: 1.45; }
@@ -28,6 +34,14 @@
     .check-pass { color: #28653a; }
     .check-warning { color: #8a4b08; font-weight: 600; }
     #summary { margin-top: 12px; padding: 10px; border: 1px solid #ddd; background: #fafafa; line-height: 1.5; }
+    #explainability { margin-top: 12px; padding: 10px; border: 1px solid #ddd; background: #fbfdfd; line-height: 1.5; }
+    #feedback { margin-top: 16px; }
+    #feedback_status { font-size: 0.82rem; color: #28536c; }
+    #manual_update_status { font-size: 0.82rem; color: #28536c; }
+    #manual_update_row { margin-top: 6px; }
+    .btn-secondary { width: 100%; padding: 10px; font-size: 0.95rem; font-weight: 600; background: #e9f3f8; border: 1px solid #9ab8c8; color: #124760; border-radius: 6px; cursor: pointer; }
+    .btn-secondary:hover { background: #dcecf4; }
+    .muted-panel { margin-top: 10px; padding: 8px; background: #f8fbfd; border: 1px dashed #b8ceda; border-radius: 6px; }
     #results-guide { margin-top: 18px; padding: 10px 12px; background: #f4f8fb; border-left: 3px solid #2a9fd6; font-size: 0.85rem; line-height: 1.55; }
     #results-guide h3 { margin: 0 0 8px; font-size: 0.95rem; }
     #results-guide p { margin: 0 0 6px; }
@@ -46,6 +60,12 @@
   <p class="subtitle">Predicts global health status upon completion of adjuvant chemotherapy in early breast cancer.</p>
   <div id="app">
     <div id="controls">
+      <div class="toggle-row" role="group" aria-label="Interface mode">
+        <button id="mode_patient" class="mode-btn active" type="button">Patient view</button>
+        <button id="mode_clinician" class="mode-btn" type="button">Clinician view</button>
+      </div>
+      <p id="mode_copy" class="small-copy">Patient view is active: simplified language and practical takeaways.</p>
+
       <div class="control">
         <label for="age">Age</label>
         <small class="hint">Effect on QoL is nonlinear &mdash; both younger (&lt;40) and older (&gt;70) patients tend to experience greater decline, especially with mastectomy.</small>
@@ -105,6 +125,20 @@
         <div><span id="baseline_val">65</span> / 100</div>
       </div>
 
+      <div class="card stack-sm" id="q30_block">
+        <strong>Optional symptom check-in</strong>
+        <span class="small-copy">Patient-reported burden inspired by QLQ-C30 domains. Optional in this MVP.</span>
+        <label for="fatigue_impact">Fatigue burden (0 low to 100 high)</label>
+        <input id="fatigue_impact" type="range" min="0" max="100" value="50">
+        <div><span id="fatigue_val">50</span> / 100</div>
+        <label for="pain_impact">Pain burden (0 low to 100 high)</label>
+        <input id="pain_impact" type="range" min="0" max="100" value="50">
+        <div><span id="pain_val">50</span> / 100</div>
+        <label for="emotional_distress">Emotional distress (0 low to 100 high)</label>
+        <input id="emotional_distress" type="range" min="0" max="100" value="50">
+        <div><span id="emotion_val">50</span> / 100</div>
+      </div>
+
       <button id="calculate">Calculate trade-off</button>
     </div>
 
@@ -115,6 +149,27 @@
       <div id="mortality_chart" style="margin-top:18px"></div>
       <div id="stage4-warning">⚠️ <strong>Stage IV is outside this model's scope.</strong> The source study enrolled stages I–III (resected, non-metastatic) only. QoL predictions and mortality figures shown for Stage IV are extrapolations and should not be used clinically.</div>
       <div id="summary"></div>
+      <div id="explainability" aria-live="polite"></div>
+      <div id="feedback" class="card stack-sm">
+        <strong>Optional follow-up feedback</strong>
+        <span class="small-copy">No personal identifiers are collected. This supports scheduled model recalibration.</span>
+        <label for="observed_qol">Observed QoL at follow-up (0-100)</label>
+        <input id="observed_qol" type="number" min="0" max="100" value="60">
+        <label for="follow_up_months">Follow-up month</label>
+        <select id="follow_up_months">
+          <option value="3" selected>3 months</option>
+          <option value="6">6 months</option>
+          <option value="12">12 months</option>
+        </select>
+        <button id="submit_feedback" type="button">Submit feedback</button>
+        <div id="feedback_status"></div>
+        <div id="manual_update_row" class="muted-panel">
+          <strong>Model update controls</strong>
+          <div class="small-copy">Run a manual recalibration using accumulated de-identified feedback.</div>
+          <button id="run_manual_update" class="btn-secondary" type="button">Run manual model update now</button>
+          <div id="manual_update_status"></div>
+        </div>
+      </div>
       <div id="results-guide">
         <h3>Reading the results</h3>
         <p><strong>QoL distribution:</strong> Predicted probability across 13 levels of the EORTC QLQ-C30 Global Health Status scale at ~6 months (end of adjuvant chemotherapy). Higher scores are better. The bars show where on the 0&ndash;100 scale this patient profile is most likely to land.</p>
