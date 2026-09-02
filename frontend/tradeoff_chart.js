@@ -62,7 +62,7 @@ function drawQoLIndicator(median, credibleInterval){
 	svg.append('text').attr('x', width/2).attr('y', 82).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', '#666').text(`95% credible interval ${ciLow.toFixed(1)}-${ciHigh.toFixed(1)}`);
 }
 
-function drawMortalityBar(percent){
+function drawMortalityBar(percent, title = 'Approximate 10-year absolute mortality reduction'){
 	clear('#mortality_chart');
 	const container = document.querySelector('#mortality_chart');
 	const w = Math.max(320, Math.min(560, container.clientWidth || 560));
@@ -72,7 +72,7 @@ function drawMortalityBar(percent){
 		.attr('width', '100%')
 		.style('display', 'block');
 	const scale = d3.scaleLinear().domain([0,100]).range([margin.left, w-margin.right]);
-	svg.append('text').attr('x', margin.left).attr('y', 14).attr('font-weight', '600').attr('font-size', 13).text('Approximate 10-year absolute mortality reduction');
+	svg.append('text').attr('x', margin.left).attr('y', 14).attr('font-weight', '600').attr('font-size', 13).text(title);
 	svg.append('rect').attr('x', margin.left).attr('y', 28).attr('width', w-margin.left-margin.right).attr('height', 20).attr('fill','#eee');
 	svg.append('rect').attr('x', margin.left).attr('y', 28).attr('width', scale(percent)-margin.left).attr('height', 20).attr('fill','#d9534f');
 	svg.append('text').attr('x', margin.left).attr('y', 68).attr('fill', '#555').attr('font-weight','600').attr('font-size', 13).text(`${percent}% mortality reduction`);

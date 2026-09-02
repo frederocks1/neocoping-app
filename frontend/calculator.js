@@ -6,6 +6,10 @@ const FEEDBACK_URL = '/feedback';
 const CALIBRATION_STATE_URL = '/calibration/state';
 const CALIBRATION_MANUAL_URL = '/calibration/run-manual';
 const CALIBRATION_SUMMARY_URL = '/calibration/summary';
+const CLINICAL_CONTEXT_FIELDS = [
+	'tumor_size', 'positive_nodes', 'tumor_grade', 'hormone_receptor', 'her2_status',
+	'genomic_risk', 'endocrine_therapy', 'her2_targeted_therapy', 'radiotherapy_plan'
+];
 
 function el(id){ return document.getElementById(id) }
 
@@ -33,6 +37,7 @@ function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = s
 ['age','surgery_type','chemo_regimen','tnm_stage','axillary_dissection',
  'perceived_recurrence_risk','baseline_ghs','fatigue_impact','pain_impact','emotional_distress'].forEach(id => el(id).addEventListener('input', scheduleCalculation));
 ['surgery_type','chemo_regimen','tnm_stage','axillary_dissection'].forEach(id => el(id).addEventListener('change', scheduleCalculation));
+CLINICAL_CONTEXT_FIELDS.forEach(id => el(id).addEventListener('change', scheduleCalculation));
 
 document.getElementById('calculate').addEventListener('click', runCalculation);
 el('submit_feedback').addEventListener('click', submitFeedback);
@@ -115,6 +120,33 @@ function getPayload(){
 		pain_impact: Number(el('pain_impact').value),
 		emotional_distress: Number(el('emotional_distress').value)
 	};
+}
+
+function getClinicalContext(){
+	return Object.fromEntries(CLINICAL_CONTEXT_FIELDS.map(id => [id, el(id).value]));
+}
+
+function renderMortalityExtrapolation(context, coreEstimate){
+	const panel = el('mortality_extrapolation');
+	if (!panel) return;
+	const selected = Object.entries(context).filter(([, value]) => value !== 'unknown');
+	if (selected.length === 0) {
+		panel.innerHTML = `<strong>Core chemotherapy estimate only:</strong> ${coreEstimate} percentage points is a stage-and-regimen lookup. Add clinical details to document factors that a validated survival model must incorporate.`;
+		return;
+	}
+	const labels = {
+		tumor_size: 'tumor size', positive_nodes: 'positive-node burden', tumor_grade: 'tumor grade',
+		hormone_receptor: 'hormone-receptor status', her2_status: 'HER2 status', genomic_risk: 'genomic-risk result',
+		endocrine_therapy: 'endocrine-therapy plan', her2_targeted_therapy: 'HER2-targeted-therapy plan',
+		radiotherapy_plan: 'radiotherapy plan'
+	};
+	const factorList = selected.map(([name]) => labels[name]).join(', ');
+	const radiationNote = context.radiotherapy_plan === 'whole_breast'
+		? 'Whole-breast radiotherapy after breast-conserving surgery has randomized evidence of lower recurrence and lower 15-year breast-cancer mortality, but that result cannot be added numerically to this 10-year chemotherapy lookup.'
+		: context.radiotherapy_plan === 'chest_wall' || context.radiotherapy_plan === 'regional_nodes'
+			? 'Postmastectomy or regional-node radiotherapy can reduce recurrence and mortality in selected higher-risk groups, but requires treatment-specific risk modeling.'
+			: '';
+	panel.innerHTML = `<strong>Extrapolated scenario in use:</strong> The displayed ${coreEstimate} percentage-point figure remains the core chemotherapy lookup. It has not been recalibrated for ${factorList}. Combining these factors into a single mortality percentage would be an unvalidated extrapolation and must not guide treatment decisions. ${radiationNote} Use a validated survival model and multidisciplinary clinical review for an individual estimate.`;
 }
 
 function renderExplainability(){
@@ -216,6 +248,8 @@ async function runCalculation(){
 			'taxane+anthracycline': {1:3, 2:6, 3:11, 4:17}
 		};
 		const mort_reduction = (mortality_lookup[payload.chemo_regimen] || {})[payload.tnm_stage] || 0;
+		const clinicalContext = getClinicalContext();
+		renderMortalityExtrapolation(clinicalContext, mort_reduction);
 
 		const isStageIV = payload.tnm_stage === 4;
 		const warning = document.getElementById('stage4-warning');
@@ -238,7 +272,7 @@ async function runCalculation(){
 		renderExplainability();
 
 		// draw simple mortality display
-		if (typeof drawMortalityBar === 'function') drawMortalityBar(mort_reduction);
+		if (typeof drawMortalityBar === 'function') drawMortalityBar(mort_reduction, 'Core 10-year chemotherapy-associated mortality reduction');
 
 	} catch (err) {
 		document.getElementById('summary').innerText = 'Request failed: ' + err;

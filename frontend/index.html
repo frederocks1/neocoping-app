@@ -179,6 +179,78 @@
         </select>
       </div>
 
+      <div class="card stack-sm" id="clinical_risk_inputs">
+        <strong>Additional prognosis and treatment data</strong>
+        <span class="small-copy">These inputs document factors used in modern breast-cancer risk assessment. They do not change the core chemotherapy estimate unless a validated joint model is integrated.</span>
+        <label for="tumor_size">Primary tumor size</label>
+        <small class="hint">Largest invasive tumor measurement from imaging or pathology.</small>
+        <select id="tumor_size">
+          <option value="unknown" selected>Unknown / not available</option>
+          <option value="le_2cm">2 cm or smaller</option>
+          <option value="2_to_5cm">More than 2 cm to 5 cm</option>
+          <option value="gt_5cm">More than 5 cm</option>
+        </select>
+        <label for="positive_nodes">Positive lymph nodes</label>
+        <small class="hint">Number of lymph nodes containing cancer, from pathology.</small>
+        <select id="positive_nodes">
+          <option value="unknown" selected>Unknown / not available</option>
+          <option value="0">0</option>
+          <option value="1_3">1 to 3</option>
+          <option value="4_plus">4 or more</option>
+        </select>
+        <label for="tumor_grade">Tumor grade</label>
+        <small class="hint">How different the cancer cells look under a microscope.</small>
+        <select id="tumor_grade">
+          <option value="unknown" selected>Unknown / not available</option>
+          <option value="1">Grade 1</option>
+          <option value="2">Grade 2</option>
+          <option value="3">Grade 3</option>
+        </select>
+        <label for="hormone_receptor">Hormone receptor status</label>
+        <small class="hint">Whether cancer cells use estrogen or progesterone signals to grow.</small>
+        <select id="hormone_receptor">
+          <option value="unknown" selected>Unknown / not available</option>
+          <option value="positive">ER and/or PR positive</option>
+          <option value="negative">ER and PR negative</option>
+        </select>
+        <label for="her2_status">HER2 status</label>
+        <small class="hint">Whether the cancer has an excess of the HER2 growth-promoting protein.</small>
+        <select id="her2_status">
+          <option value="unknown" selected>Unknown / not available</option>
+          <option value="positive">HER2 positive</option>
+          <option value="negative">HER2 negative</option>
+        </select>
+        <label for="genomic_risk">Genomic risk result</label>
+        <small class="hint">A validated genomic assay result, such as Oncotype DX or MammaPrint.</small>
+        <select id="genomic_risk">
+          <option value="unknown" selected>Not available / not applicable</option>
+          <option value="low">Low risk</option>
+          <option value="intermediate">Intermediate risk</option>
+          <option value="high">High risk</option>
+        </select>
+        <label for="endocrine_therapy">Planned endocrine therapy</label>
+        <select id="endocrine_therapy">
+          <option value="unknown" selected>Unknown / not applicable</option>
+          <option value="planned">Planned</option>
+          <option value="not_planned">Not planned</option>
+        </select>
+        <label for="her2_targeted_therapy">HER2-targeted therapy</label>
+        <select id="her2_targeted_therapy">
+          <option value="unknown" selected>Unknown / not applicable</option>
+          <option value="planned">Planned</option>
+          <option value="not_planned">Not planned</option>
+        </select>
+        <label for="radiotherapy_plan">Radiotherapy plan</label>
+        <small class="hint">Radiotherapy after breast-conserving surgery or after mastectomy is a separate local-treatment decision.</small>
+        <select id="radiotherapy_plan">
+          <option value="unknown" selected>Unknown / not decided</option>
+          <option value="whole_breast">Whole-breast radiotherapy</option>
+          <option value="chest_wall">Chest-wall radiotherapy</option>
+          <option value="regional_nodes">Regional lymph-node radiotherapy</option>
+          <option value="none">No radiotherapy planned</option>
+        </select>
+      </div>
+
       <div class="control">
         <label for="tnm_stage">TNM stage</label>
         <small class="hint">Pathological stage at surgery. Stage III shows ~81% posterior probability of additional QoL harm vs Stage II, though effect size is small.</small>
@@ -235,6 +307,7 @@
       <div id="qol_indicator_chart"></div>
       <div id="qol_indicator_details" aria-live="polite"></div>
       <div id="mortality_chart" style="margin-top:18px"></div>
+      <div id="mortality_extrapolation" class="muted-panel" aria-live="polite"></div>
       <div id="stage4-warning">⚠️ <strong>Stage IV is outside this model's scope.</strong> The source study enrolled stages I–III (resected, non-metastatic) only. QoL predictions and mortality figures shown for Stage IV are extrapolations and should not be used clinically.</div>
       <div id="summary"></div>
       <div id="explainability" aria-live="polite"></div>
@@ -277,9 +350,9 @@
   </div>
   </main>
 
-  <script src="result_metrics.js"></script>
-  <script src="tradeoff_chart.js"></script>
-  <script src="calculator.js"></script>
-  <script src="patient_wizard.js"></script>
+  <script src="result_metrics.js?v=2"></script>
+  <script src="tradeoff_chart.js?v=2"></script>
+  <script src="calculator.js?v=2"></script>
+  <script src="patient_wizard.js?v=2"></script>
 </body>
 </html>
