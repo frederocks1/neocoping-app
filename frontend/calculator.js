@@ -226,9 +226,15 @@ async function runCalculation(){
 		const ci_lo = Number(data.credible_interval[0]).toFixed(1);
 		const ci_hi = Number(data.credible_interval[1]).toFixed(1);
 		const summaryText = interfaceMode === 'patient'
-			? `Estimated quality-of-life score after treatment: ${median}/100 (likely range ${ci_lo}\u2013${ci_hi}). For your selected treatment profile, the expected absolute mortality reduction is about ${mort_reduction}%.`
+			? `Estimated quality-of-life score after treatment: ${median}/100 (likely range ${ci_lo}–${ci_hi}). For your selected treatment profile, the estimated absolute reduction in breast cancer deaths over 10 years is about ${mort_reduction} percentage points.`
 			: `Predicted global health status at end of adjuvant chemotherapy: ${median}/100 (95% CI ${ci_lo}\u2013${ci_hi}). ${payload.chemo_regimen} is associated with approximately ${mort_reduction}% absolute mortality reduction.`;
 		document.getElementById('summary').innerText = summaryText;
+		const patientResultIntro = el('patient_result_intro');
+		if (patientResultIntro) {
+			patientResultIntro.innerHTML = interfaceMode === 'patient'
+				? `<p><strong>What the quality-of-life score means:</strong> This 0 to 100 score is a snapshot of everyday wellbeing after treatment, including how you feel physically and emotionally and how easily you can do usual activities. Higher scores mean better overall wellbeing. It is not a score for how serious the cancer is or a prediction of whether cancer will return.</p><p><strong>What “likely range” means:</strong> ${median} is the middle estimate. The range from ${ci_lo} to ${ci_hi} shows where the scores of many similar people may fall. It reflects uncertainty because people and their experiences of treatment differ.</p><p><strong>What “absolute mortality reduction” means:</strong> Over 10 years, this treatment plan is associated with about ${mort_reduction} fewer deaths from breast cancer for every 100 similar people, compared with not having this chemotherapy. This is a group-level comparison, not your personal chance of dying or surviving. Your individual benefit also depends on details such as the biology of your cancer and other health conditions.</p>`
+				: '';
+		}
 		renderExplainability();
 
 		// draw simple mortality display
