@@ -24,7 +24,15 @@ function syncPatientInputs() {
 function updateWizardReadout(name, targetId, suffix) {
 	const input = patientField(name);
 	const output = el(targetId);
-	input.addEventListener('input', () => { output.textContent = `${input.value}${suffix}`; });
+	const update = () => {
+		output.textContent = `${input.value}${suffix}`;
+		const minimum = Number(input.min) || 0;
+		const maximum = Number(input.max) || 100;
+		const percentage = ((Number(input.value) - minimum) / (maximum - minimum)) * 100;
+		input.style.setProperty('--slider-fill', `${percentage}%`);
+	};
+	input.addEventListener('input', update);
+	update();
 }
 
 function renderWizardStep() {
