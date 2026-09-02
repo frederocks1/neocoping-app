@@ -6,15 +6,17 @@ services:
     volumes:
       - ./:/srv
     working_dir: /srv/api
+    entrypoint: []
+    command: R -e "pr <- plumber::plumb('api.R'); pr$$run(host='0.0.0.0', port=8000)"
     ports:
       - "8000:8000"
-    command: R -e "pr <- plumber::plumber('api.R'); pr$run(host='0.0.0.0', port=8000)"
 
   frontend:
     image: nginx:alpine
     container_name: neocoping_frontend
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "3000:80"
 
@@ -29,4 +31,4 @@ services:
       - "8001:8000"
     environment:
       - PYTHONUNBUFFERED=1
-    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    command: uvicorn python.api:app --host 0.0.0.0 --port 8000

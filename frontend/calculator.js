@@ -9,7 +9,7 @@ const CALIBRATION_SUMMARY_URL = '/calibration/summary';
 
 function el(id){ return document.getElementById(id) }
 
-let interfaceMode = 'patient';
+let interfaceMode = 'clinician';
 let latestPrediction = null;
 let latestCalibrationState = null;
 
@@ -22,17 +22,9 @@ el('emotional_distress').addEventListener('input', (e)=> el('emotion_val').inner
 
 function setMode(mode){
 	interfaceMode = mode;
-	el('mode_patient').classList.toggle('active', mode === 'patient');
-	el('mode_clinician').classList.toggle('active', mode === 'clinician');
-	el('mode_copy').innerText = mode === 'patient'
-		? 'Patient view is active: simplified language and practical takeaways.'
-		: 'Clinician view is active: technical details and adjustment transparency.';
 	el('manual_update_row').style.display = mode === 'clinician' ? 'block' : 'none';
 	renderExplainability();
 }
-
-el('mode_patient').addEventListener('click', () => setMode('patient'));
-el('mode_clinician').addEventListener('click', () => setMode('clinician'));
 
 let _debounceTimer;
 function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = setTimeout(runCalculation, 300); }
@@ -249,7 +241,7 @@ async function runCalculation(){
 
 // trigger initial calculation on load
 window.addEventListener('load', () => {
-	setMode('patient');
+	setMode('clinician');
 	refreshCalibrationState();
 	refreshCalibrationSummary();
 	runCalculation();

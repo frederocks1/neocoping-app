@@ -7,10 +7,33 @@
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 16px; background: linear-gradient(135deg, #f5fafc 0%, #eef4f7 50%, #f8f4ec 100%); }
-    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    body { font-family: Georgia, 'Times New Roman', serif; margin: 0; padding: 16px; background: #f4f7f5; color: #173d38; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
     .subtitle { font-size: 0.85rem; color: #555; margin: 0 0 16px; }
     #app { display: flex; flex-direction: column; gap: 20px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .home-shell, .wizard-shell { width: min(680px, 100%); margin: 8vh auto 0; }
+    .home-shell h1, .wizard-shell h1 { font-size: 2.15rem; color: #125e57; }
+    .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+    .route-button, .wizard-next, .wizard-back { border: 1px solid #125e57; border-radius: 5px; cursor: pointer; font: inherit; font-weight: 700; padding: 14px 16px; }
+    .route-button { background: #125e57; color: #fff; text-decoration: none; text-align: center; }
+    .route-button.secondary, .wizard-back { background: #fff; color: #125e57; }
+    .route-button:hover, .wizard-next:hover { background: #0d4b45; }
+    .route-button.secondary:hover, .wizard-back:hover { background: #e7f1ee; }
+    .wizard-card { background: #fff; border: 1px solid #c9dcd6; border-radius: 6px; padding: 24px; box-shadow: 0 8px 24px rgba(18, 94, 87, 0.08); }
+    .wizard-step { display: none; }
+    .wizard-step.active { display: block; }
+    .wizard-step h2 { font-size: 1.35rem; margin: 0 0 8px; }
+    .wizard-progress { font-family: Arial, Helvetica, sans-serif; font-size: .78rem; color: #50716b; margin-bottom: 16px; }
+    .wizard-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; }
+    .wizard-next { margin-left: auto; background: #125e57; color: #fff; }
+    .wizard-field { margin: 20px 0; }
+    .wizard-field label { font-size: 1.05rem; }
+    .wizard-field select, .wizard-field input[type=number] { max-width: 360px; }
+    .range-readout { color: #125e57; font-family: Arial, Helvetica, sans-serif; font-weight: 700; margin-top: 6px; }
+    #patient_result_slot { margin-top: 24px; }
+    .back-home { display: inline-block; margin-top: 18px; color: #125e57; font-family: Arial, Helvetica, sans-serif; font-size: .85rem; }
     #controls { width: 100%; }
     .control { margin-bottom: 14px; }
     label { display: block; font-weight: 600; margin-bottom: 2px; }
@@ -54,19 +77,72 @@
       #app { flex-direction: row; align-items: flex-start; }
       #controls { width: 300px; flex-shrink: 0; }
     }
+    @media (max-width: 520px) {
+      .home-actions { grid-template-columns: 1fr; }
+      .home-shell h1, .wizard-shell h1 { font-size: 1.75rem; }
+      .wizard-card { padding: 18px; }
+    }
   </style>
 </head>
 <body>
+  <main id="home_view" class="view active">
+    <section class="home-shell">
+      <h1>NEOCOPING</h1>
+      <p class="subtitle">A quality-of-life trade-off calculator for early breast cancer treatment.</p>
+      <div class="home-actions">
+        <a class="route-button" href="#patient">Patient</a>
+        <a class="route-button secondary" href="#clinician">Clinician</a>
+      </div>
+    </section>
+  </main>
+
+  <main id="patient_view" class="view">
+    <section class="wizard-shell">
+      <a class="back-home" href="#home">Back to start</a>
+      <h1>Plan your estimate</h1>
+      <p class="subtitle">Answer a few questions to see a personalized treatment trade-off.</p>
+      <div class="wizard-card">
+        <div id="wizard_progress" class="wizard-progress">Step 1 of 5</div>
+        <section class="wizard-step active" data-step="0">
+          <h2>Starting point</h2>
+          <p class="small-copy">Tell us about your age and how you have been feeling recently.</p>
+          <div class="wizard-field"><label for="patient_age">Age</label><input id="patient_age" type="number" min="18" max="85" value="52"></div>
+          <div class="wizard-field"><label for="patient_baseline_ghs">Current overall health and quality of life</label><small class="hint">0 means very poor and 100 means excellent.</small><input id="patient_baseline_ghs" type="range" min="0" max="100" value="65"><div class="range-readout"><span id="patient_baseline_val">65</span> / 100</div></div>
+        </section>
+        <section class="wizard-step" data-step="1">
+          <h2>Your treatment plan</h2>
+          <div class="wizard-field"><label for="patient_surgery_type">Planned surgery</label><select id="patient_surgery_type"><option value="mastectomy">Mastectomy</option><option value="BCS" selected>Breast-conserving surgery</option></select></div>
+          <div class="wizard-field"><label for="patient_chemo_regimen">Chemotherapy regimen</label><select id="patient_chemo_regimen"><option value="taxane">Taxane-based</option><option value="anthracycline">Anthracycline-based</option><option value="taxane+anthracycline" selected>Taxane + anthracycline</option></select></div>
+        </section>
+        <section class="wizard-step" data-step="2">
+          <h2>Cancer and lymph nodes</h2>
+          <div class="wizard-field"><label for="patient_tnm_stage">Cancer stage</label><select id="patient_tnm_stage"><option value="1">Stage I</option><option value="2" selected>Stage II</option><option value="3">Stage III</option><option value="4">Stage IV</option></select></div>
+          <div class="wizard-field"><label for="patient_axillary_dissection">Lymph node procedure</label><select id="patient_axillary_dissection"><option value="sentinel" selected>Sentinel node biopsy</option><option value="full_dissection">Full axillary dissection</option></select></div>
+          <div class="wizard-field"><label for="patient_perceived_recurrence_risk">How likely does recurrence feel to you?</label><input id="patient_perceived_recurrence_risk" type="range" min="0" max="100" value="45"><div class="range-readout"><span id="patient_perceived_val">45</span>%</div></div>
+        </section>
+        <section class="wizard-step" data-step="3">
+          <h2>How are you feeling?</h2>
+          <p class="small-copy">These optional check-ins personalize the estimate.</p>
+          <div class="wizard-field"><label for="patient_fatigue_impact">Fatigue burden</label><input id="patient_fatigue_impact" type="range" min="0" max="100" value="50"><div class="range-readout"><span id="patient_fatigue_val">50</span> / 100</div></div>
+          <div class="wizard-field"><label for="patient_pain_impact">Pain burden</label><input id="patient_pain_impact" type="range" min="0" max="100" value="50"><div class="range-readout"><span id="patient_pain_val">50</span> / 100</div></div>
+          <div class="wizard-field"><label for="patient_emotional_distress">Emotional distress</label><input id="patient_emotional_distress" type="range" min="0" max="100" value="50"><div class="range-readout"><span id="patient_emotion_val">50</span> / 100</div></div>
+        </section>
+        <section class="wizard-step" data-step="4">
+          <h2>Your estimate</h2>
+          <p class="small-copy">This estimate supports, but does not replace, a conversation with your care team.</p>
+          <div id="patient_result_slot"></div>
+        </section>
+        <div class="wizard-nav"><button id="wizard_back" class="wizard-back" type="button">Back</button><button id="wizard_next" class="wizard-next" type="button">Next</button></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="clinician_view" class="view">
   <h1>NEOCOPING Trade-off Calculator</h1>
   <p class="subtitle">Predicts global health status upon completion of adjuvant chemotherapy in early breast cancer.</p>
+  <a class="back-home" href="#home">Back to start</a>
   <div id="app">
     <div id="controls">
-      <div class="toggle-row" role="group" aria-label="Interface mode">
-        <button id="mode_patient" class="mode-btn active" type="button">Patient view</button>
-        <button id="mode_clinician" class="mode-btn" type="button">Clinician view</button>
-      </div>
-      <p id="mode_copy" class="small-copy">Patient view is active: simplified language and practical takeaways.</p>
-
       <div class="control">
         <label for="age">Age</label>
         <small class="hint">Effect on QoL is nonlinear &mdash; both younger (&lt;40) and older (&gt;70) patients tend to experience greater decline, especially with mastectomy.</small>
@@ -186,9 +262,11 @@
       </div>
     </div>
   </div>
+  </main>
 
   <script src="result_metrics.js"></script>
   <script src="tradeoff_chart.js"></script>
   <script src="calculator.js"></script>
+  <script src="patient_wizard.js"></script>
 </body>
 </html>
