@@ -132,6 +132,15 @@ This repository now includes an MVP path for a patient-first, explainable hybrid
 - This calls `POST /calibration/run-manual` with `min_events=30`.
 - If successful, the new calibration state is saved to `data/calibration_state.json` and used immediately for new predictions.
 
+### Calibration summary card in UI
+
+- In Clinician view, use `Refresh calibration summary` to query `GET /calibration/summary`.
+- The card displays:
+  - total feedback events
+  - scored events (with both predicted and observed QoL)
+  - MAE and bias
+  - readiness for scheduled monthly recalibration
+
 ### Scheduled update script
 
 Run the calibration update as a scheduled task:
@@ -144,6 +153,20 @@ Optional arguments:
 
 - `--feedback data/feedback_events.jsonl`
 - `--state data/calibration_state.json`
+
+### Synthetic feedback seeding (MVP demos)
+
+Use synthetic de-identified records when you need enough events to exercise manual update flow before real follow-up data accrues:
+
+```bash
+python scripts/seed_feedback.py --count 60 --seed 42
+```
+
+Then run:
+
+```bash
+python scripts/recalibrate_model.py --min-events 30
+```
 
 ### Local MVP run path
 

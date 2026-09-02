@@ -38,6 +38,7 @@
     #feedback { margin-top: 16px; }
     #feedback_status { font-size: 0.82rem; color: #28536c; }
     #manual_update_status { font-size: 0.82rem; color: #28536c; }
+    #calibration_summary_status { font-size: 0.82rem; color: #28536c; line-height: 1.4; }
     #manual_update_row { margin-top: 6px; }
     .btn-secondary { width: 100%; padding: 10px; font-size: 0.95rem; font-weight: 600; background: #e9f3f8; border: 1px solid #9ab8c8; color: #124760; border-radius: 6px; cursor: pointer; }
     .btn-secondary:hover { background: #dcecf4; }
@@ -168,6 +169,12 @@
           <div class="small-copy">Run a manual recalibration using accumulated de-identified feedback.</div>
           <button id="run_manual_update" class="btn-secondary" type="button">Run manual model update now</button>
           <div id="manual_update_status"></div>
+        </div>
+        <div class="muted-panel">
+          <strong>Calibration summary</strong>
+          <div class="small-copy">Check readiness and current calibration performance.</div>
+          <button id="refresh_calibration_summary" class="btn-secondary" type="button">Refresh calibration summary</button>
+          <div id="calibration_summary_status"></div>
         </div>
       </div>
       <div id="results-guide">

@@ -5,6 +5,7 @@ const API_URL = '/predict';
 const FEEDBACK_URL = '/feedback';
 const CALIBRATION_STATE_URL = '/calibration/state';
 const CALIBRATION_MANUAL_URL = '/calibration/run-manual';
+const CALIBRATION_SUMMARY_URL = '/calibration/summary';
 
 function el(id){ return document.getElementById(id) }
 
@@ -44,6 +45,7 @@ function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = s
 document.getElementById('calculate').addEventListener('click', runCalculation);
 el('submit_feedback').addEventListener('click', submitFeedback);
 el('run_manual_update').addEventListener('click', runManualUpdate);
+el('refresh_calibration_summary').addEventListener('click', refreshCalibrationSummary);
 
 function formatCalibrationState(state){
 	if (!state || !state.enabled) return 'No active calibration update has been applied yet.';
@@ -64,6 +66,28 @@ async function refreshCalibrationState(){
 	}
 }
 
+function formatNumber(value, digits = 2){
+	if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'n/a';
+	return Number(value).toFixed(digits);
+}
+
+async function refreshCalibrationSummary(){
+	el('calibration_summary_status').innerText = 'Loading calibration summary...';
+	try {
+		const resp = await fetch(CALIBRATION_SUMMARY_URL);
+		const data = await resp.json();
+		if (!resp.ok || !data.ok) {
+			el('calibration_summary_status').innerText = 'Calibration summary is unavailable right now.';
+			return;
+		}
+		const readiness = data.ready_for_scheduled_recalibration ? 'Ready for scheduled update' : 'Not ready yet';
+		el('calibration_summary_status').innerText =
+			`Events: ${data.events}, Scored: ${data.scored_events}, MAE: ${formatNumber(data.mean_absolute_error)}, Bias: ${formatNumber(data.mean_bias)}, Status: ${readiness}.`;
+	} catch (_err) {
+		el('calibration_summary_status').innerText = 'Calibration summary request failed.';
+	}
+}
+
 async function runManualUpdate(){
 	el('manual_update_status').innerText = 'Running manual update...';
 	try {
@@ -79,6 +103,7 @@ async function runManualUpdate(){
 		}
 		latestCalibrationState = data.state;
 		el('manual_update_status').innerText = `Manual update completed. ${formatCalibrationState(latestCalibrationState)}`;
+		await refreshCalibrationSummary();
 		await runCalculation();
 	} catch (err) {
 		el('manual_update_status').innerText = 'Manual update request failed: ' + err;
@@ -150,7 +175,9 @@ async function submitFeedback(){
 		el('feedback_status').innerText = 'Feedback recorded. Thank you.';
 	} catch (err) {
 		el('feedback_status').innerText = 'Feedback request failed: ' + err;
+		return;
 	}
+	await refreshCalibrationSummary();
 }
 
 async function runCalculation(){
@@ -224,5 +251,6 @@ async function runCalculation(){
 window.addEventListener('load', () => {
 	setMode('patient');
 	refreshCalibrationState();
+	refreshCalibrationSummary();
 	runCalculation();
 })
