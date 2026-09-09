@@ -3,9 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>NEOCOPING Trade-off Calculator</title>
+  <title>NEOCOPING Calculator: Breast Cancer Chemo Quality-of-Life &amp; Mortality Trade-off Tool</title>
+  <meta name="description" content="Free research calculator estimating post-chemotherapy quality-of-life distribution and mortality risk reduction for early breast cancer, based on the peer-reviewed NEOCOPING Bayesian CPPO model (npj Breast Cancer 2021).">
+  <meta name="keywords" content="breast cancer calculator, chemotherapy quality of life, NEOCOPING, mortality risk reduction, patient decision aid, EORTC QLQ-C30, shared decision making, adjuvant chemotherapy trade-off">
+  <meta name="robots" content="index,follow">
+  <meta name="author" content="NEOCOPING Calculator project">
+  <link rel="canonical" href="https://getpalapp.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NEOCOPING Calculator: Breast Cancer Chemo Quality-of-Life &amp; Mortality Trade-off Tool">
+  <meta property="og:description" content="Explore personalized trade-offs between mortality risk reduction and post-chemotherapy quality of life, based on the NEOCOPING study (npj Breast Cancer 2021;7:92).">
+  <meta property="og:url" content="https://getpalapp.com//">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="NEOCOPING Calculator: Breast Cancer Chemo Trade-off Tool">
+  <meta name="twitter:description" content="Estimate quality-of-life and mortality-reduction trade-offs for breast cancer chemotherapy, based on a peer-reviewed Bayesian model.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/minty/bootstrap.min.css">
   <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "MedicalWebPage",
+    "name": "NEOCOPING Trade-off Calculator",
+    "description": "Research calculator estimating post-chemotherapy quality-of-life distribution and mortality risk reduction for early breast cancer, based on a Bayesian Constrained Partial Proportional Odds model.",
+    "about": {
+      "@type": "MedicalCondition",
+      "name": "Early breast cancer"
+    },
+    "medicalAudience": ["Patient", "MedicalAudience"],
+    "isBasedOn": {
+      "@type": "ScholarlyArticle",
+      "name": "Prediction of quality of life in early breast cancer upon completion of chemotherapy",
+      "author": "Carmona-Bayonas A et al.",
+      "datePublished": "2021",
+      "sameAs": "https://doi.org/10.1038/s41523-021-00296-8"
+    },
+    "disclaimer": "Research and educational tool only; not a certified medical device and not a substitute for advice from a qualified clinician."
+  }
+  </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body { font-family: var(--bs-font-sans-serif); margin: 0; padding: 16px; background: #f4f7f5; color: #173d38; }
@@ -103,6 +136,12 @@
         <a class="route-button" href="#patient">Patient</a>
         <a class="route-button secondary" href="#clinician">Clinician</a>
       </div>
+      <section id="about_disclaimer" class="card" style="margin-top:28px; padding:16px 18px;">
+        <h2 style="font-size:1.05rem; margin:0 0 8px;">About this tool &amp; disclaimer</h2>
+        <p class="small-copy">This is an independent, non-commercial research and educational prototype. It is <strong>not a certified medical device</strong> and does not replace advice from your own oncology team. Estimates describe patterns in groups of people with early breast cancer (stages I&ndash;III) and cannot predict what will happen to any one person.</p>
+        <p class="small-copy">The underlying quality-of-life model is a Bayesian Constrained Partial Proportional Odds (CPPO) model reproducing published results from the NEOCOPING study: Carmona-Bayonas A et al., <em>npj Breast Cancer</em> 2021;7:92, <a href="https://doi.org/10.1038/s41523-021-00296-8" target="_blank" rel="noopener">doi:10.1038/s41523-021-00296-8</a>. Because the original patient-level NEOCOPING data are not publicly available, this tool is fitted on synthetic data calibrated to match the study's published aggregate effects, not on the original patient records. Mortality-reduction figures come from separate published survival literature, not from the NEOCOPING cohort itself.</p>
+        <p class="small-copy">This project has no commercial sponsor and no conflicts of interest to disclose. Source code is openly available for review.</p>
+      </section>
     </section>
   </main>
 
