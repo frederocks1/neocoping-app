@@ -10,12 +10,18 @@
   <meta name="author" content="NEOCOPING Calculator project">
   <link rel="canonical" href="https://getpalapp.com/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NEOCOPING Calculator">
+  <meta property="og:locale" content="en_US">
   <meta property="og:title" content="NEOCOPING Calculator: Breast Cancer Chemo Quality-of-Life &amp; Mortality Trade-off Tool">
   <meta property="og:description" content="Explore personalized trade-offs between mortality risk reduction and post-chemotherapy quality of life, based on the NEOCOPING study (npj Breast Cancer 2021;7:92).">
-  <meta property="og:url" content="https://getpalapp.com//">
+  <meta property="og:url" content="https://getpalapp.com/">
+  <!-- TODO: add og:image / twitter:image once a share-preview graphic exists (recommended 1200x630) -->
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NEOCOPING Calculator: Breast Cancer Chemo Trade-off Tool">
   <meta name="twitter:description" content="Estimate quality-of-life and mortality-reduction trade-offs for breast cancer chemotherapy, based on a peer-reviewed Bayesian model.">
+  <meta name="theme-color" content="#125e57">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://d3js.org">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/minty/bootstrap.min.css">
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <script type="application/ld+json">
@@ -39,7 +45,41 @@
     "disclaimer": "Research and educational tool only; not a certified medical device and not a substitute for advice from a qualified clinician."
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What does the quality-of-life (QoL) score mean?",
+        "acceptedAnswer": { "@type": "Answer", "text": "QoL is a broad measure of how a person feels and manages everyday life, including physical wellbeing, emotional wellbeing, energy, and usual activities, scored 0 to 100. A higher score means better overall wellbeing, not a less serious cancer." }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the credible interval / likely range represent?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The main score is the middle estimate for people with similar information. The likely range shows how much people can differ from one another. It is not a promise or a personal diagnosis." }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the mortality reduction percentage mean?",
+        "acceptedAnswer": { "@type": "Answer", "text": "It estimates how chemotherapy may reduce breast cancer deaths over the next 10 years for a group of 100 similar people. For example, a 6 percentage-point reduction means about 6 fewer breast cancer deaths per 100 people compared with not having that chemotherapy." }
+      },
+      {
+        "@type": "Question",
+        "name": "Why might my own situation differ from the estimate?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Your care team uses other information not included here, such as hormone and HER2 markers, genomic features, other treatments, and your general health, which can change what the group estimate means for you." }
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png">
+  <meta property="og:image" content="assets/logo.jpg">
+  <meta name="twitter:image" content="assets/logo.jpg">
   <style>
+    :root { --header-h: 240px; }
     *, *::before, *::after { box-sizing: border-box; }
     body { font-family: var(--bs-font-sans-serif); margin: 0; padding: 16px; background: #f4f7f5; color: #173d38; }
     h1 { font-size: 1.5rem; margin: 0 0 4px; }
@@ -48,7 +88,8 @@
     .view { display: none; }
     .view.active { display: block; }
     .home-shell, .wizard-shell { width: min(680px, 100%); margin: 8vh auto 0; }
-    .home-shell h1, .wizard-shell h1 { font-size: 2.15rem; color: #125e57; }
+    .home-shell h2 { font-size: 2.15rem; color: #125e57; }
+    .wizard-shell h2 { font-size: 2.15rem; color: #125e57; }
     .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
     .route-button, .wizard-next, .wizard-back { border-radius: 5px; cursor: pointer; font: inherit; font-weight: 700; padding: 12px 16px; }
     .route-button { background: #125e57; color: #fff; text-decoration: none; text-align: center; }
@@ -112,25 +153,82 @@
     #results-guide p { margin: 0 0 6px; }
     .source { color: #888; font-size: 0.78rem; margin-top: 8px !important; }
     #stage4-warning { display: none; margin-top: 10px; padding: 8px 10px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; font-size: 0.82rem; color: #664d03; }
+    /* header banner background: project logo; sticky so it stays visible while the page scrolls */
+    #site_banner { position: sticky; top: 0; z-index: 20; margin: -16px -16px 0; min-height: var(--header-h); display: flex; align-items: flex-end;
+      background: linear-gradient(rgba(10, 40, 36, 0.72), rgba(10, 40, 36, 0.72)), url('assets/logo.jpg') center/cover no-repeat; color: #fff; }
+    #site_banner_inner { padding: 32px 24px; max-width: 1200px; margin: 0 auto; width: 100%; }
+    #site_banner_eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; color: #bfe3da; margin: 0 0 6px; }
+    #site_banner h1 { color: #fff; font-size: 2rem; margin: 0 0 8px; }
+    #site_banner_subtitle { max-width: 640px; margin: 0; color: #e4f2ee; font-size: .95rem; }
+    #site_layout { display: flex; gap: 20px; align-items: flex-start; max-width: 1200px; margin: 0 auto; padding-top: 20px; }
+    #site_sidebar { width: 260px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; position: sticky; top: var(--header-h, 240px); align-self: flex-start; max-height: calc(100vh - var(--header-h, 240px) - 16px); overflow-y: auto; }
+    .sidebar-card { background: #fff; border: 1px solid #d7e2e8; border-radius: 8px; padding: 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04); }
+    .sidebar-avatar { display: block; border-radius: 50%; margin-bottom: 10px; }
+    .sidebar-card h2, .sidebar-card h3 { font-size: .95rem; margin: 0 0 8px; color: #125e57; }
+    .sidebar-links a, .sidebar-nav a { display: block; padding: 6px 0; color: #125e57; text-decoration: none; font-size: .88rem; border-bottom: 1px solid #eef3f5; }
+    .sidebar-links a:last-child, .sidebar-nav a:last-child { border-bottom: none; }
+    .sidebar-links a:hover, .sidebar-nav a:hover { text-decoration: underline; }
+    #view_container { flex: 1; min-width: 0; }
+    #site_footer { position: sticky; bottom: 0; z-index: 20; background: #f4f7f5; margin: 24px 0 0; padding: 12px 24px; border-top: 1px solid #d7e2e8; }
+    #site_footer_inner { max-width: 1200px; margin: 0 auto; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 4px; }
+    .footer-links a { color: #125e57; text-decoration: none; font-size: .88rem; font-weight: 600; }
+    .footer-links a:hover { text-decoration: underline; }
     /* side-by-side on screens wider than 680px */
     @media (min-width: 680px) {
-      h1 { font-size: 1.7rem; }
       #app { flex-direction: row; align-items: flex-start; }
       #controls { width: 300px; flex-shrink: 0; }
     }
+    @media (max-width: 900px) {
+      #site_layout { flex-direction: column; }
+      #site_sidebar { width: 100%; position: static; flex-direction: column; max-height: none; overflow-y: visible; }
+    }
     @media (max-width: 520px) {
       .home-actions { grid-template-columns: 1fr; }
-      .home-shell h1, .wizard-shell h1 { font-size: 1.75rem; }
+      .home-shell h2, .wizard-shell h2 { font-size: 1.75rem; }
       .wizard-card { padding: 18px; }
       .wizard-nav { position: sticky; bottom: 0; background: #fff; padding-top: 14px; }
       .wizard-next, .wizard-back { min-height: 48px; }
+      #site_banner h1 { font-size: 1.5rem; }
+      #site_banner { min-height: 160px; }
+      :root { --header-h: 160px; }
     }
   </style>
 </head>
 <body>
+  <noscript>This calculator requires JavaScript to run. Please enable JavaScript, or contact your care team for a paper version of this information.</noscript>
+  <header id="site_banner">
+    <div id="site_banner_inner">
+      <p id="site_banner_eyebrow">Research prototype &bull; not a certified medical device</p>
+      <h1>NEOCOPING Breast Cancer Treatment Trade-off Calculator</h1>
+      <p id="site_banner_subtitle">Personalized estimates of post-chemotherapy quality of life and mortality-risk reduction, grounded in a peer-reviewed Bayesian model.</p>
+    </div>
+  </header>
+  <div id="site_layout">
+    <aside id="site_sidebar">
+      <div class="sidebar-card">
+        <img class="sidebar-avatar" src="assets/avatar.jpg" alt="Headshot of Lucas Fredericks" width="96" height="96">
+        <h2>About Me</h2>
+        <p class="small-copy">Hi, I'm Lucas Fredericks &mdash; a former biochemistry and biophysics PhD candidate, now a software developer. I built this as an independent side project, not affiliated with the NEOCOPING study authors.</p>
+      </div>
+      <nav class="sidebar-card sidebar-links" aria-label="Project links">
+        <h3>Links</h3>
+        <a href="https://github.com/frederocks1" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/frederocks" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:frederocks@me.com">Contact email</a>
+        <a href="https://doi.org/10.1038/s41523-021-00296-8" target="_blank" rel="noopener">Source study (DOI)</a>
+      </nav>
+      <nav class="sidebar-card sidebar-nav" aria-label="Sections">
+        <h3>Sections</h3>
+        <a href="#home">Home</a>
+        <a href="#patient">Patient calculator</a>
+        <a href="#clinician">Clinician view</a>
+      </nav>
+    </aside>
+    <div id="view_container">
   <main id="home_view" class="view active">
     <section class="home-shell">
-      <h1>NEOCOPING</h1>
+      <h2>NEOCOPING</h2>
       <p class="subtitle">A quality-of-life trade-off calculator for early breast cancer treatment.</p>
       <div class="home-actions">
         <a class="route-button" href="#patient">Patient</a>
@@ -148,7 +246,7 @@
   <main id="patient_view" class="view">
     <section class="wizard-shell">
       <a class="back-home" href="#home">Back to start</a>
-      <h1>Plan your estimate</h1>
+      <h2>Plan your estimate</h2>
       <p class="subtitle">Answer a few questions to see a personalized treatment trade-off.</p>
       <div class="wizard-card card">
         <div id="wizard_progress" class="wizard-progress">Step 1 of 5</div>
@@ -188,7 +286,7 @@
   </main>
 
   <main id="clinician_view" class="view">
-  <h1>NEOCOPING Trade-off Calculator</h1>
+  <h2>NEOCOPING Trade-off Calculator</h2>
   <p class="subtitle">Predicts global health status upon completion of adjuvant chemotherapy in early breast cancer.</p>
   <a class="back-home" href="#home">Back to start</a>
   <div id="app">
@@ -224,69 +322,60 @@
         <label for="tumor_size">Primary tumor size</label>
         <small class="hint">Largest invasive tumor measurement from imaging or pathology.</small>
         <select id="tumor_size">
-          <option value="unknown" selected>Unknown / not available</option>
-          <option value="le_2cm">2 cm or smaller</option>
+          <option value="le_2cm" selected>2 cm or smaller</option>
           <option value="2_to_5cm">More than 2 cm to 5 cm</option>
           <option value="gt_5cm">More than 5 cm</option>
         </select>
         <label for="positive_nodes">Positive lymph nodes</label>
         <small class="hint">Number of lymph nodes containing cancer, from pathology.</small>
         <select id="positive_nodes">
-          <option value="unknown" selected>Unknown / not available</option>
-          <option value="0">0</option>
+          <option value="0" selected>0</option>
           <option value="1_3">1 to 3</option>
           <option value="4_plus">4 or more</option>
         </select>
         <label for="tumor_grade">Tumor grade</label>
         <small class="hint">How different the cancer cells look under a microscope.</small>
         <select id="tumor_grade">
-          <option value="unknown" selected>Unknown / not available</option>
-          <option value="1">Grade 1</option>
+          <option value="1" selected>Grade 1</option>
           <option value="2">Grade 2</option>
           <option value="3">Grade 3</option>
         </select>
         <label for="hormone_receptor">Hormone receptor status</label>
         <small class="hint">Whether cancer cells use estrogen or progesterone signals to grow.</small>
         <select id="hormone_receptor">
-          <option value="unknown" selected>Unknown / not available</option>
-          <option value="positive">ER and/or PR positive</option>
+          <option value="positive" selected>ER and/or PR positive</option>
           <option value="negative">ER and PR negative</option>
         </select>
         <label for="her2_status">HER2 status</label>
         <small class="hint">Whether the cancer has an excess of the HER2 growth-promoting protein.</small>
         <select id="her2_status">
-          <option value="unknown" selected>Unknown / not available</option>
+          <option value="negative" selected>HER2 negative</option>
           <option value="positive">HER2 positive</option>
-          <option value="negative">HER2 negative</option>
         </select>
         <label for="genomic_risk">Genomic risk result</label>
         <small class="hint">A validated genomic assay result, such as Oncotype DX or MammaPrint.</small>
         <select id="genomic_risk">
-          <option value="unknown" selected>Not available / not applicable</option>
-          <option value="low">Low risk</option>
+          <option value="low" selected>Low risk</option>
           <option value="intermediate">Intermediate risk</option>
           <option value="high">High risk</option>
         </select>
         <label for="endocrine_therapy">Planned endocrine therapy</label>
         <select id="endocrine_therapy">
-          <option value="unknown" selected>Unknown / not applicable</option>
-          <option value="planned">Planned</option>
+          <option value="planned" selected>Planned</option>
           <option value="not_planned">Not planned</option>
         </select>
         <label for="her2_targeted_therapy">HER2-targeted therapy</label>
         <select id="her2_targeted_therapy">
-          <option value="unknown" selected>Unknown / not applicable</option>
+          <option value="not_planned" selected>Not planned</option>
           <option value="planned">Planned</option>
-          <option value="not_planned">Not planned</option>
         </select>
         <label for="radiotherapy_plan">Radiotherapy plan</label>
         <small class="hint">Radiotherapy after breast-conserving surgery or after mastectomy is a separate local-treatment decision.</small>
         <select id="radiotherapy_plan">
-          <option value="unknown" selected>Unknown / not decided</option>
+          <option value="none" selected>No radiotherapy planned</option>
           <option value="whole_breast">Whole-breast radiotherapy</option>
           <option value="chest_wall">Chest-wall radiotherapy</option>
           <option value="regional_nodes">Regional lymph-node radiotherapy</option>
-          <option value="none">No radiotherapy planned</option>
         </select>
       </div>
 
@@ -388,10 +477,18 @@
     </div>
   </div>
   </main>
+    </div>
+  </div>
 
-  <script src="result_metrics.js?v=2"></script>
-  <script src="tradeoff_chart.js?v=2"></script>
-  <script src="calculator.js?v=2"></script>
-  <script src="patient_wizard.js?v=2"></script>
+  <footer id="site_footer">
+    <div id="site_footer_inner">
+      <p class="small-copy">&copy; 2026 Lucas Fredericks. Independent research prototype; not affiliated with the NEOCOPING study authors.</p>
+    </div>
+  </footer>
+
+  <script src="result_metrics.js?v=3"></script>
+  <script src="tradeoff_chart.js?v=3"></script>
+  <script src="calculator.js?v=3"></script>
+  <script src="patient_wizard.js?v=3"></script>
 </body>
 </html>

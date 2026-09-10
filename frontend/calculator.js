@@ -16,6 +16,7 @@ function el(id){ return document.getElementById(id) }
 let interfaceMode = 'clinician';
 let latestPrediction = null;
 let latestCalibrationState = null;
+const touchedClinicalFields = new Set();
 
 // update range labels
 el('perceived_recurrence_risk').addEventListener('input', (e)=> el('perceived_val').innerText = e.target.value)
@@ -37,7 +38,7 @@ function scheduleCalculation(){ clearTimeout(_debounceTimer); _debounceTimer = s
 ['age','surgery_type','chemo_regimen','tnm_stage','axillary_dissection',
  'perceived_recurrence_risk','baseline_ghs','fatigue_impact','pain_impact','emotional_distress'].forEach(id => el(id).addEventListener('input', scheduleCalculation));
 ['surgery_type','chemo_regimen','tnm_stage','axillary_dissection'].forEach(id => el(id).addEventListener('change', scheduleCalculation));
-CLINICAL_CONTEXT_FIELDS.forEach(id => el(id).addEventListener('change', scheduleCalculation));
+CLINICAL_CONTEXT_FIELDS.forEach(id => el(id).addEventListener('change', () => { touchedClinicalFields.add(id); scheduleCalculation(); }));
 
 document.getElementById('calculate').addEventListener('click', runCalculation);
 el('submit_feedback').addEventListener('click', submitFeedback);
@@ -129,7 +130,7 @@ function getClinicalContext(){
 function renderMortalityExtrapolation(context, coreEstimate){
 	const panel = el('mortality_extrapolation');
 	if (!panel) return;
-	const selected = Object.entries(context).filter(([, value]) => value !== 'unknown');
+	const selected = Object.entries(context).filter(([name]) => touchedClinicalFields.has(name));
 	if (selected.length === 0) {
 		panel.innerHTML = `<strong>Core chemotherapy estimate only:</strong> ${coreEstimate} percentage points is a stage-and-regimen lookup. Add clinical details to document factors that a validated survival model must incorporate.`;
 		return;
