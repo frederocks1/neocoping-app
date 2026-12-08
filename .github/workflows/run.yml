@@ -10,3 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Say hello
         run: echo "RUN OK"
+      - name: Forced failure
+        run: |
+          echo "About to fail on purpose"
+          exit 1
