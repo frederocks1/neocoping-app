@@ -1,0 +1,4 @@
+key,committed_median,regenerated_median,difference
+example_a,10.0,10.0,0.0
+example_b,12.5,12.4,-0.1
+example_c,8.2,8.2,0.0
